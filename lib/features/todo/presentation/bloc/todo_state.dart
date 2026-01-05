@@ -1,11 +1,19 @@
+// ignore: depend_on_referenced_packages
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:todo_test/features/todo/domain/entities/todo.dart';
+
+part 'todo_state.freezed.dart';
 
 enum TodoStatus { initial, loading, loaded, error }
 
-class TodoState {
-  final TodoStatus status;
-  final List<Todo> todos;
+@freezed
+class TodoState with _$TodoState {
+  @override
   final String? errorMessage;
+  @override
+  final TodoStatus status;
+  @override
+  final List<Todo> todos;
 
   const TodoState({
     this.status = TodoStatus.initial,
@@ -13,18 +21,10 @@ class TodoState {
     this.errorMessage,
   });
 
-  TodoState copyWith({
-    TodoStatus? status,
-    List<Todo>? todos,
-    String? errorMessage,
-  }) {
-    return TodoState(
-      status: status ?? this.status,
-      todos: todos ?? this.todos,
-      errorMessage: errorMessage ?? this.errorMessage,
-    );
-  }
-
   List<Todo> get completedTodos => todos.where((t) => t.isCompleted).toList();
   List<Todo> get pendingTodos => todos.where((t) => !t.isCompleted).toList();
+
+  int get completedTasksCount => completedTodos.length;
+  int get inProgressTasksCount => pendingTodos.length;
+  int get totalTasksCount => todos.length;
 }

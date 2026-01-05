@@ -1,59 +1,63 @@
+import 'package:dartz/dartz.dart';
+
+import 'package:todo_test/core/failure/failure.dart';
+import 'package:todo_test/features/todo/data/local_data_source/local_data_source.dart';
 import 'package:todo_test/features/todo/data/models/todo_model.dart';
 import 'package:todo_test/features/todo/domain/entities/todo.dart';
 import 'package:todo_test/features/todo/domain/repositories/todo_repository.dart';
 
 class TodoRepositoryImpl implements TodoRepository {
-  final List<TodoModel> _todos = [];
+  final TodoLocalDataSource _localDataSource;
+
+  const TodoRepositoryImpl({required TodoLocalDataSource localDataSource})
+    : _localDataSource = localDataSource;
 
   @override
-  Future<List<Todo>> getTodos() async {
-    return List.unmodifiable(_todos);
-  }
-
-  @override
-  Future<Todo> addTodo(Todo todo) async {
-    final model = TodoModel(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      title: todo.title,
-      description: todo.description,
-      isCompleted: todo.isCompleted,
-      createdAt: DateTime.now(),
-    );
-    _todos.add(model);
-    return model;
-  }
-
-  @override
-  Future<Todo> updateTodo(Todo todo) async {
-    final index = _todos.indexWhere((t) => t.id == todo.id);
-    if (index != -1) {
-      final updated = TodoModel(
-        id: todo.id,
-        title: todo.title,
-        description: todo.description,
-        isCompleted: todo.isCompleted,
-        createdAt: todo.createdAt,
+  Future<Either<Failure, TodoModel>> addTodo(
+    String title,
+    String? description,
+  ) async {
+    try {
+      final TodoModel todo = TodoModel(
+        id: 0,
+        title: title,
+        description: description,
+        isCompleted: false,
       );
-      _todos[index] = updated;
-      return updated;
+      final TodoModel newTodo = await _localDataSource.addTodo(todo);
+      return Right(newTodo);
+    } catch (e) {
+      return Left(CacheFailure(e.toString()));
     }
-    throw Exception('Todo not found');
   }
 
   @override
-  Future<void> deleteTodo(String id) async {
-    _todos.removeWhere((t) => t.id == id);
+  Future<Either<Failure, void>> deleteTodo(int id) async {
+    try {
+      await _localDataSource.deleteTodo(id);
+      return Right(null);
+    } catch (e) {
+      return Left(CacheFailure(e.toString()));
+    }
   }
 
   @override
-  Future<Todo> toggleTodoStatus(String id) async {
-    final index = _todos.indexWhere((t) => t.id == id);
-    if (index != -1) {
-      final todo = _todos[index];
-      final updated = todo.copyWith(isCompleted: !todo.isCompleted);
-      _todos[index] = updated;
-      return updated;
+  Future<Either<Failure, List<Todo>>> getTodos() async {
+    try {
+      final List<TodoModel> todos = await _localDataSource.getTodos();
+      return Future.value(Right(todos));
+    } catch (e) {
+      return Future.value(Left(CacheFailure(e.toString())));
     }
-    throw Exception('Todo not found');
+  }
+
+  @override
+  Future<Either<Failure, TodoModel>> toggleTodoStatus(int id) async {
+    try {
+      final TodoModel updatedTodo = await _localDataSource.toggleTodoStatus(id);
+      return Right(updatedTodo);
+    } catch (e) {
+      return Left(CacheFailure(e.toString()));
+    }
   }
 }

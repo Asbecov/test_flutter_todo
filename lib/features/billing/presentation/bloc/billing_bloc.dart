@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:todo_test/features/billing/domain/entities/subscription.dart';
 import 'package:todo_test/features/billing/domain/repositories/billing_repository.dart';
 import 'package:todo_test/features/billing/presentation/bloc/billing_event.dart';
 import 'package:todo_test/features/billing/presentation/bloc/billing_state.dart';
@@ -10,39 +11,78 @@ class BillingBloc extends Bloc<BillingEvent, BillingState> {
     : _repository = repository,
       super(const BillingState()) {
     on<BillingLoadSubscriptions>(_onLoadSubscriptions);
+    on<BillingPayPlan>(_onPayPlan);
     on<BillingSelectPlan>(_onSelectPlan);
-    on<BillingSkipped>(_onSkipped);
   }
 
   Future<void> _onLoadSubscriptions(
     BillingLoadSubscriptions event,
     Emitter<BillingState> emit,
   ) async {
-    emit(state.copyWith(status: BillingStatus.loading));
-    try {
-      final subscriptions = await _repository.getSubscriptions();
-      emit(
+    emit(state.copyWith(status: BillingStatus.loading, errorMessage: null));
+
+    final subscriptionsResult = await _repository.getSubscriptions();
+    final currentResult = await _repository.getCurrentSubscription();
+
+    subscriptionsResult.fold(
+      (failure) => emit(
         state.copyWith(
-          status: BillingStatus.loaded,
-          subscriptions: subscriptions,
+          status: BillingStatus.error,
+          errorMessage: 'Failed to load subscriptions',
         ),
-      );
-    } catch (e) {
-      emit(
-        state.copyWith(status: BillingStatus.error, errorMessage: e.toString()),
-      );
-    }
+      ),
+      (subscriptions) {
+        currentResult.fold(
+          (failure) => emit(
+            state.copyWith(
+              status: BillingStatus.loaded,
+              subscriptions: subscriptions,
+              selectedId: 0,
+            ),
+          ),
+          (current) => emit(
+            state.copyWith(
+              status: BillingStatus.loaded,
+              subscriptions: subscriptions,
+              currentSubscription: current,
+              selectedId: 0,
+            ),
+          ),
+        );
+      },
+    );
   }
 
-  Future<void> _onSelectPlan(
-    BillingSelectPlan event,
+  void _onSelectPlan(BillingSelectPlan event, Emitter<BillingState> emit) {
+    emit(state.copyWith(selectedId: event.subscriptionId));
+  }
+
+  Future<void> _onPayPlan(
+    BillingPayPlan event,
     Emitter<BillingState> emit,
   ) async {
-    await _repository.subscribe(event.subscriptionId);
-    emit(state.copyWith(isCompleted: true));
-  }
+    print('Attempting to subscribe to plan ID: ${event.subscriptionId}');
+    emit(state.copyWith(status: BillingStatus.subscribing, errorMessage: null));
 
-  void _onSkipped(BillingSkipped event, Emitter<BillingState> emit) {
-    emit(state.copyWith(isCompleted: true));
+    final result = await _repository.subscribe(event.subscriptionId);
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          status: BillingStatus.error,
+          errorMessage: 'Failed to subscribe',
+        ),
+      ),
+      (_) {
+        final Subscription? selectedPlan = state.subscriptions
+            .where((s) => s.id == event.subscriptionId)
+            .firstOrNull;
+        emit(
+          state.copyWith(
+            status: BillingStatus.subscribed,
+            currentSubscription: selectedPlan ?? state.subscriptions.first,
+          ),
+        );
+      },
+    );
   }
 }

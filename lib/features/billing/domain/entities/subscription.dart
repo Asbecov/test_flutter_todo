@@ -1,13 +1,13 @@
-class Subscription {
-  final String id;
+abstract class Subscription {
+  final int id;
+  final int duration;
   final String name;
-  final double price;
-  final bool isActive;
+  final String price;
 
   const Subscription({
     required this.id,
+    required this.duration,
     required this.name,
     required this.price,
-    required this.isActive,
   });
 }

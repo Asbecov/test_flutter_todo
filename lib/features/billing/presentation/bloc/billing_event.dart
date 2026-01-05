@@ -1,4 +1,4 @@
-abstract class BillingEvent {
+sealed class BillingEvent {
   const BillingEvent();
 }
 
@@ -7,11 +7,13 @@ class BillingLoadSubscriptions extends BillingEvent {
 }
 
 class BillingSelectPlan extends BillingEvent {
-  final String subscriptionId;
+  final int subscriptionId;
 
   const BillingSelectPlan(this.subscriptionId);
 }
 
-class BillingSkipped extends BillingEvent {
-  const BillingSkipped();
+class BillingPayPlan extends BillingEvent {
+  final int subscriptionId;
+
+  const BillingPayPlan(this.subscriptionId);
 }

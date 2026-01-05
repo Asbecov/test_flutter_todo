@@ -1,4 +1,4 @@
-abstract class TodoEvent {
+sealed class TodoEvent {
   const TodoEvent();
 }
 
@@ -14,13 +14,13 @@ class TodoAdd extends TodoEvent {
 }
 
 class TodoToggleStatus extends TodoEvent {
-  final String id;
+  final int id;
 
   const TodoToggleStatus(this.id);
 }
 
 class TodoDelete extends TodoEvent {
-  final String id;
+  final int id;
 
   const TodoDelete(this.id);
 }

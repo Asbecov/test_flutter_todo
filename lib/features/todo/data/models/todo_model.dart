@@ -1,47 +1,30 @@
+// ignore: depend_on_referenced_packages
+import 'package:freezed_annotation/freezed_annotation.dart';
+
 import 'package:todo_test/features/todo/domain/entities/todo.dart';
 
-class TodoModel extends Todo {
-  const TodoModel({
+part 'todo_model.freezed.dart';
+part 'todo_model.g.dart';
+
+@freezed
+class TodoModel extends Todo with _$TodoModel {
+  const TodoModel._({
     required super.id,
     required super.title,
     super.description,
-    super.isCompleted,
-    required super.createdAt,
-  });
+    super.isCompleted = false,
+  }) : super();
 
-  factory TodoModel.fromJson(Map<String, dynamic> json) {
-    return TodoModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String?,
-      isCompleted: json['is_completed'] as bool? ?? false,
-      createdAt: DateTime.parse(json['created_at'] as String),
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'title': title,
-      'description': description,
-      'is_completed': isCompleted,
-      'created_at': createdAt.toIso8601String(),
-    };
-  }
-
-  TodoModel copyWith({
-    String? id,
-    String? title,
+  const factory TodoModel({
+    required int id,
+    required String title,
     String? description,
-    bool? isCompleted,
-    DateTime? createdAt,
-  }) {
-    return TodoModel(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      description: description ?? this.description,
-      isCompleted: isCompleted ?? this.isCompleted,
-      createdAt: createdAt ?? this.createdAt,
-    );
-  }
+    required bool isCompleted,
+  }) = _TodoModel;
+
+  factory TodoModel.fromJson(Map<String, dynamic> json) =>
+      _$TodoModelFromJson(json);
+
+  @override
+  Map<String, dynamic> toJson() => _$TodoModelToJson(this as _TodoModel);
 }

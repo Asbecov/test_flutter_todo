@@ -9,22 +9,27 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
   OnboardingBloc({required OnboardingRepository repository})
     : _repository = repository,
       super(const OnboardingState()) {
-    on<OnboardingPageChanged>(_onPageChanged);
+    on<OnboardingNextPage>(_onNextPage);
     on<OnboardingCompleted>(_onCompleted);
   }
 
-  void _onPageChanged(
-    OnboardingPageChanged event,
-    Emitter<OnboardingState> emit,
-  ) {
-    emit(state.copyWith(currentPage: event.page));
+  void _onNextPage(OnboardingNextPage event, Emitter<OnboardingState> emit) {
+    final nextPage = state.currentPage + 1;
+    emit(state.copyWith(currentPage: nextPage, errorMessage: null));
   }
 
-  Future<void> _onCompleted(
+  void _onCompleted(
     OnboardingCompleted event,
     Emitter<OnboardingState> emit,
   ) async {
-    await _repository.setOnboardingCompleted();
-    emit(state.copyWith(isCompleted: true));
+    emit(state.copyWith(isLoading: true, errorMessage: null));
+
+    final result = await _repository.setOnboardingCompleted();
+
+    result.fold(
+      (failure) =>
+          emit(state.copyWith(errorMessage: 'Failed to complete onboarding')),
+      (_) => emit(state.copyWith(isCompleted: true, isLoading: false)),
+    );
   }
 }

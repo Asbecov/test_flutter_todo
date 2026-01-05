@@ -1,7 +1,3 @@
-class RouteNames {
-  RouteNames._();
-
-  static const String onboarding = '/onboarding';
-  static const String billing = '/billing';
-  static const String todo = '/todo';
-}
+const String onboarding = '/onboarding';
+const String billing = '/billing';
+const String todo = '/todo';
